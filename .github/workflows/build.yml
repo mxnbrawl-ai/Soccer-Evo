@@ -53,7 +53,12 @@ jobs:
             exit 1
           fi
           echo "Using $SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses >/dev/null
+          # sdkmanager may exit as soon as all licenses are accepted; ignore
+          # the upstream yes process' expected SIGPIPE, but preserve
+          # sdkmanager's exit status.
+          set +o pipefail
+          yes 2>/dev/null | "$SDKMANAGER" --licenses >/dev/null
+          set -o pipefail
           "$SDKMANAGER" --install \
             "platform-tools" \
             "platforms;android-36" \
