@@ -1,31 +1,38 @@
 # Soccer Evo
 
-**Soccer Evo** é um protótipo de futebol 3D feito com **Godot 4.8 Standard e GDScript**. Esta primeira versão reaproveita a base V1 e prepara o projeto para validação e exportação automatizadas.
+**Soccer Evo** é um protótipo de futebol 3D para **Godot 4.8 Standard + GDScript**, com câmera de transmissão lateral e foco em controles responsivos.
 
-> **Status:** protótipo em desenvolvimento. A validação de runtime e as exportações só serão consideradas aprovadas depois de uma execução bem-sucedida do GitHub Actions e de testes em dispositivos reais.
+> **Status:** a compilação automática valida a importação, os scripts, a inicialização headless e as exportações. Ainda é necessário testar a sensação de jogo em dispositivos reais e ajustar os parâmetros de movimento com base nesses testes.
 
-## Conteúdo da V1
+## Gameplay atualizada
+- Câmera lateral de transmissão, acompanhando a bola ao longo do campo.
+- Campo mostrado de lado: o comprimento corre horizontalmente na tela.
+- Analógico reorientado para a câmera: esquerda/direita percorrem o comprimento do campo e cima/baixo percorrem a largura.
+- Aceleração e desaceleração com mais inércia, frenagem ao inverter a direção e rotação gradual do jogador.
+- Corrida com passada mais marcada, balanço dos braços e inclinação sutil do tronco.
+- Bola mais próxima no domínio lento e um pouco mais adiantada durante a corrida.
+
+## Conteúdo da base
 - Duas equipes fictícias, com 11 jogadores por lado.
 - Controle de um jogador e movimentação da equipe adversária por IA básica.
 - Bola com física, quique, atrito, domínio e lançamento.
 - Passe curto, passe em profundidade, chute, cruzamento e tentativa de desarme.
 - Goleiros, gols, placar, cronômetro, pausa e reinício da partida.
-- Campo e estádio geométricos, câmera de transmissão e HUD.
-- Controles de teclado no PC e joystick virtual para Android.
+- Campo, estádio geométrico, HUD e controles para PC/Android.
 
 ## Abrir no Godot
 1. Baixe e extraia `Soccer-Evo-Project.zip`.
-2. No diretório do repositório, execute a correção de compatibilidade:
-   `bash ci-patches/godot-4.8-compatibility.sh caminho/da/pasta-extraida`
-3. Abra a pasta extraída no Godot **4.8 Standard** e execute a cena principal com **F6/F5**.
+2. Abra a pasta no **Godot 4.8 Standard**.
+3. Execute a cena principal com **F6/F5**.
 
-O workflow aplica essa correção automaticamente antes de validar e exportar. A execução bem-sucedida também publicará um `SoccerEvo-Source.zip` com o projeto já corrigido.
+O workflow também aplica automaticamente as correções de compatibilidade antes de testar e exportar o projeto.
 
 ## Controles de PC
 
 | Tecla | Ação |
 |---|---|
-| W / A / S / D | Movimentar |
+| W / S | Movimentar para o lado oposto/próximo da câmera |
+| A / D | Correr ao longo do campo (esquerda/direita na tela) |
 | Shift | Correr |
 | J | Passe curto |
 | K | Passe em profundidade |
@@ -36,23 +43,22 @@ O workflow aplica essa correção automaticamente antes de validar e exportar. A
 | Esc | Pausar |
 
 ## Android
-O projeto está preparado para orientação paisagem e arquitetura **ARM64**. O workflow tenta produzir um **APK de depuração** para instalação e teste; ele não é um pacote de lançamento pronto para a Google Play.
+O projeto usa orientação paisagem e está preparado para exportação ARM64. O APK de depuração é destinado a instalação e testes, não é um pacote de lançamento pronto para a Google Play.
 
 ## Compilação no GitHub
-O workflow em `.github/workflows/build.yml` importa e verifica o projeto e tenta exportar:
-- `SoccerEvo-Windows.zip`: executável Windows x86_64 com recursos incorporados.
+O workflow em `.github/workflows/build.yml` verifica e tenta exportar:
+- `SoccerEvo-Windows.zip`: executável Windows x86_64.
 - `SoccerEvo-debug.apk`: APK Android ARM64 de depuração.
 - `SoccerEvo-Source.zip`: projeto Godot com as correções aplicadas.
-- `SHA256SUMS.txt`: hashes dos arquivos exportados.
+- `SHA256SUMS.txt`: hashes dos arquivos gerados.
 
-Os arquivos aparecem em **Actions → execução → Artifacts** somente quando o workflow termina com sucesso.
+Os arquivos aparecem em **Actions → execução → Artifacts** quando o workflow termina com sucesso.
 
-## Limitações conhecidas desta base
-Esta é uma fundação de protótipo, não um concorrente de PES/FIFA. Os jogadores usam modelos geométricos, a IA é baseada em regras simples e a câmera é uma apresentação simplificada. Ainda faltam animações profissionais, arte final, áudio, árbitro, impedimentos, faltas/cartões, substituições, clubes/licenças reais, modos carreira/torneio e multiplayer.
+## Limitações
+É uma base de protótipo, não um concorrente de PES/FIFA. Os jogadores usam modelos geométricos e animação procedural simples, e a IA é baseada em regras. Ainda faltam animações de qualidade profissional, arte final, áudio, árbitro, impedimentos, faltas/cartões, substituições, clubes/licenças reais, carreira/torneio e multiplayer.
 
 ## Próximas etapas
-1. Corrigir qualquer erro encontrado pelo primeiro workflow.
-2. Testar controles e desempenho no PC e Android.
-3. Melhorar física, domínio, colisões, passes e finalizações.
-4. Evoluir IA coletiva e formações táticas.
-5. Adicionar animações, menus, times e apresentação visual.
+1. Testar câmera e controles em PC e Android.
+2. Ajustar aceleração, curva, domínio, passes e finalizações.
+3. Melhorar IA coletiva e formações táticas.
+4. Adicionar animações e apresentação visual.

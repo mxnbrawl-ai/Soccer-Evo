@@ -1,23 +1,30 @@
 # Arquitetura técnica — Soccer Evo
 
 ## Cena principal
-`scenes/Main.tscn` carrega `scripts/game.gd`. O script cria o estádio, campo, gols, câmera, 22 jogadores, bola e HUD durante `_ready()`.
+`scenes/Main.tscn` carrega `scripts/game.gd`. O script cria estádio, campo, gols, câmera, 22 jogadores, bola e HUD durante `_ready()`.
 
 ## Sistemas
-- `game.gd`: estado da partida, placar/relógio, input, IA coletiva, reinícios, gols, cenário, câmera e interface.
-- `football_player.gd`: corpo físico do jogador, modelo geométrico, locomoção humana/IA, stamina e animação procedural simples das pernas.
-- `football_ball.gd`: corpo rígido, domínio, lançamento por impulso e shader procedural.
-- `virtual_joystick.gd`: controle multitoque para a versão mobile.
+- `game.gd`: estado da partida, placar/relógio, input, IA coletiva, reinícios, gols, cenário, câmera lateral e interface.
+- `football_player.gd`: corpo físico, modelo geométrico, controle humano/IA, stamina, aceleração, frenagem, direção gradual e animação procedural das pernas e braços.
+- `football_ball.gd`: corpo rígido, domínio, lançamento por impulso e distância variável da bola durante a condução.
+- `virtual_joystick.gd`: analógico multitoque para a versão mobile.
 
-## Física e coordenadas
-- Eixo X: largura do campo.
-- Eixo Z: comprimento do campo.
-- AZUIS começam no lado -Z e atacam +Z.
-- VERMELHOS começam no lado +Z e atacam -Z.
-- Gramado é um StaticBody3D, jogadores são CharacterBody3D e a bola é RigidBody3D.
+## Câmera e coordenadas
+- Eixo X: largura do campo, da linha lateral próxima à distante.
+- Eixo Z: comprimento do campo, entre os gols.
+- A câmera fica do lado negativo do eixo X e olha transversalmente para o gramado.
+- O comprimento do campo (Z) aparece na horizontal da tela; a largura do campo (X) aparece em profundidade.
+- A câmera acompanha a posição Z da bola com amortecimento exponencial e leve antecipação quando a bola está solta.
+- O analógico mapeia esquerda/direita para Z e cima/baixo para X.
+
+## Movimento
+- Aceleração progressiva, desaceleração com inércia e frenagem adicional ao inverter o sentido.
+- A rotação do corpo tem taxa própria; correr reduz um pouco a velocidade de giro para evitar mudanças instantâneas.
+- A animação procedural contrabalança braços e pernas e inclina levemente o tronco em deslocamento.
+- A bola fica mais próxima nos deslocamentos lentos e avança um pouco mais durante a corrida.
 
 ## Desempenho
-O protótipo usa renderizador GL Compatibility, geometria procedural simples, sem texturas externas pesadas e limite inicial de 60 FPS. A IA usa regras e formações simples, sem navegação avançada.
+O protótipo usa renderizador GL Compatibility, geometria procedural simples e sem texturas externas pesadas. A IA usa regras e formações simples, sem navegação avançada.
 
 ## Evolução planejada
 1. Ajustar domínio, aceleração e força dos passes com testes reais.
