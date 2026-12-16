@@ -1,61 +1,54 @@
 # Soccer Evo
 
-**Soccer Evo** é um protótipo de futebol 3D para **Godot 4.8 Standard + GDScript**, com câmera lateral de transmissão e foco em controles responsivos.
+**Soccer Evo** é um jogo de futebol 3D em desenvolvimento com **Godot 4.8 Standard + GDScript**. A proposta é uma partida de leitura lateral, controles diretos e decisões que dependem da situação do campo.
 
-> **Status:** a base de gameplay v3 foi implementada no pipeline, mas ainda depende da validação da nova build e de testes reais em PC/Android. Uma exportação bem-sucedida não significa que a sensação de jogo esteja finalizada.
+> **Estado atual:** a fundação de gameplay V4 foi integrada ao pipeline. Ela melhora a resposta dos comandos, a condução da bola, o passe, o chute, o cruzamento, o desarme, a troca de jogador e as reposições. A build ainda é um protótipo: exportar e passar em testes headless não substitui jogar partidas em hardware real.
 
-## Gameplay v3
+## Direção de gameplay
 
-- Câmera lateral de transmissão, acompanhando a bola ao longo do campo.
-- Controles reorientados para a câmera e analógico com zona morta para evitar ruído.
-- Movimento com aceleração, frenagem e rotação adaptadas à direção, velocidade, corrida e posse.
-- Inclinação procedural do tronco durante arrancadas e curvas.
-- Bola redimensionada para aproximadamente 23 cm de diâmetro, com massa de 0,43 kg.
-- Física da bola com quique e amortecimento ajustados, resistência à rolagem e impulso de giro.
-- Domínio com a bola mais próxima dos pés e acompanhamento suavizado.
-- Passe contextual: direção desejada, distância, espaço do recebedor, progressão e pressão de adversários no corredor.
-- Enfiada com previsão do movimento do companheiro e passe para o espaço à frente.
-- Cruzamento aéreo separado do passe rasteiro; potência do chute varia com a distância do gol.
-- Desarme contextualizado por distância, orientação, velocidade relativa, stamina e tempo de recarga.
-- Botão de desarme disponível nos controles Android.
-- IA com melhor manutenção de largura/profundidade e decisões de passe baseadas na orientação do próprio jogador.
+O jogo está sendo construído em torno de seis regras: resposta previsível aos comandos, movimento com aceleração e inércia, uma única física para a bola, escolhas contextuais em vez de assistência aleatória, resultados legíveis e controles equivalentes entre PC e Android.
 
-## O que ainda não está pronto
+## Fundação V4
 
-O jogo continua sendo um protótipo. Ainda faltam domínio com toques alternados dos pés, primeiro toque, proteção de bola, animações profissionais, modelos finais, IA tática completa, goleiros avançados, faltas/cartões/impedimento, áudio, conteúdo de clubes, modos de jogo e testes de desempenho em hardware real.
+- **Comandos com duração:** passe, enfiada, chute e cruzamento são ações de pressionar e soltar. O tempo pressionado regula a força e a interface mostra a carga.
+- **Locomoção:** aceleração, frenagem e giro levam em conta a direção e velocidade atuais. Ao soltar o analógico, o jogador conserva a orientação coerente com o movimento enquanto desacelera.
+- **Condução:** o ponto de acompanhamento varia com a velocidade e com a passada; a bola recebe parte do momento do jogador quando é chutada ou passada.
+- **Disputa de bola:** a recuperação considera altura, velocidade, distância, orientação corporal e velocidade relativa. Uma janela curta evita que a equipe que acabou de tocar na bola a recapture instantaneamente.
+- **Passe:** a escolha do recebedor considera direção pretendida, distância, progressão, espaço previsto no destino e pressão no corredor. A enfiada mira o espaço à frente do companheiro.
+- **Chute e cruzamento:** força de chute varia com a carga; direção recebe influência do movimento; pressão aumenta a dispersão. Cruzamentos procuram atacantes em zonas avançadas.
+- **Defesa:** desarmes consideram alcance, orientação, aproximação, stamina e recarga. Troca de jogador avalia tempo estimado de chegada e não apenas distância em linha reta.
+- **IA coletiva:** jogadores mantêm melhor largura, profundidade e compactação ao atacar e defender.
+- **Reposições:** lateral, tiro de meta e escanteio seguem decisões separadas e consideram quem tocou na bola por último.
+- **Android:** os botões de ações carregáveis usam pressionar/soltar, com feedback de carga.
 
-O plano técnico completo e os critérios de aceitação estão em [GAMEPLAY_REDESIGN.md](GAMEPLAY_REDESIGN.md).
-
-## Controles de PC
+## Controles
 
 | Tecla | Ação |
 |---|---|
-| W / S | Movimentar para longe/perto da câmera |
-| A / D | Correr ao longo do campo |
+| W / A / S / D | Movimentar |
 | Shift | Correr |
-| J | Passe curto |
-| K | Enfiada |
-| L | Chutar |
-| U | Cruzar |
-| I | Desarmar |
-| Espaço | Trocar para o companheiro mais próximo da bola |
+| J | Passe curto (segurar para aumentar a força) |
+| K | Enfiada (segurar para aumentar a força) |
+| L | Chute (segurar para aumentar a força) |
+| U | Cruzamento (segurar para aumentar a força) |
+| I | Desarme |
+| Espaço | Trocar jogador |
 | Esc | Pausar |
 
-## Android
+No Android, use o analógico virtual, corrida e botões de ação na tela. Passe, enfiada, chute e cruzamento são carregados mantendo o botão pressionado.
 
-O projeto usa orientação paisagem e exportação ARM64. Os botões de passe, enfiada, chute, cruzamento, desarme e troca de jogador acompanham o analógico e o botão de corrida. O APK debug é destinado a testes, não a lançamento na Google Play.
+## O que ainda precisa ser construído
 
-## Compilação
+A V4 não é uma simulação completa de futebol e não deve ser comparada como equivalente a PES/FIFA. Ainda faltam contatos alternados reais entre pé e bola, recepção orientada e primeiro toque, proteção de bola, colisões corporais e recuperação após contato, animações de futebol dedicadas, goleiro completo, faltas/impedimentos/cartões, jogadas ensaiadas, árbitro, formações e atribuições táticas avançadas, modelos/artes de jogadores, estádio, áudio, menus e conteúdo de clubes.
 
-O workflow em .github/workflows/build.yml aplica as correções Godot 4.8, depois gameplay v2 e v3, valida os scripts, executa um smoke test headless e exporta:
+## Compilação e validação
 
-- SoccerEvo-Windows.zip
-- SoccerEvo-debug.apk
-- SoccerEvo-Source.zip
-- SHA256SUMS.txt
+O workflow em `.github/workflows/build.yml` aplica as correções de compatibilidade Godot 4.8, as fundações V2/V3/V4 e executa:
 
-Os arquivos são publicados em **Actions → execução → Artifacts** quando o workflow termina com sucesso.
+1. verificações estáticas de contratos de gameplay;
+2. importação e análise dos scripts GDScript;
+3. cenários funcionais headless de início de partida, normalização diagonal, passe, bloqueio de recaptura, recolha de bola, lateral e ação carregada;
+4. smoke test da cena;
+5. exportação Windows e APK Android ARM64 de depuração.
 
-## Critério de qualidade
-
-Nenhuma feature será considerada final apenas por compilar. Cada sistema precisa passar por validação de lógica, teste funcional repetível e playtest no dispositivo. Não afirmar equivalência com PES/FIFA sem animações, comportamento e testes que sustentem isso.
+Uma execução de CI aprovada comprova que o código passou por essas verificações automatizadas e foi exportado. Não comprova sensação de controle, qualidade de animação, estabilidade em todos os aparelhos nem desempenho em uma partida física real. Esses pontos ainda exigem playtest.

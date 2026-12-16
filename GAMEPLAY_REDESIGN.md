@@ -1,112 +1,120 @@
-# Soccer Evo — Gameplay Redesign Plan
+# Soccer Evo — Plano mestre de gameplay
 
-**Purpose:** replace prototype-like button responses with a readable, responsive football match. The reference is the feel and clarity of modern console football games, not a claim of parity with their animation, content, or simulation depth.
+## Objetivo e critério de qualidade
 
-## Design principles
+Criar um jogo de futebol 3D com câmera lateral de transmissão, comandos diretos e partidas legíveis. A referência de experiência é a fluidez e a clareza dos jogos modernos de futebol; não se deve alegar equivalência com PES/FIFA sem a animação, simulação e validação correspondentes.
 
-1. **Player intent first.** Direction, speed and action buttons express intent. The simulation decides the resulting movement or contact; it should not silently choose unrelated actions for the user.
-2. **Context over randomness.** Passes, tackles and shots evaluate geometry and pressure. Small variation may remain, but random values must never be the main decision system.
-3. **One shared ball simulation.** The ball has one physical state. Possession is a controlled attachment/touch state, not a second unrelated ball representation.
-4. **Readable outcomes.** Failed passes should be interceptable, tackles should have visible causes, and a heavy touch should create an actual loose ball.
-5. **Mobile parity.** Every core action available on keyboard must have a touch equivalent, with reliable multi-touch and visible feedback.
-6. **Build in dependency order.** Movement and ball behavior are stabilized before advanced animation, tactical AI, career modes or presentation features.
+A ordem importa: primeiro resposta de comando, movimento, posse, bola e ações; depois decisões coletivas e regras; só então animações finais, apresentação e modos de jogo. Não compensar um sistema fraco com mais velocidade, efeitos visuais ou aleatoriedade.
 
-## Target gameplay architecture
+## Princípios de projeto
 
-### 1. Input and action layer
+1. **Intenção antes da assistência:** o analógico determina direção e intensidade; os botões determinam a ação. A assistência pode ajudar a interpretar a intenção, mas não deve escolher uma ação sem relação com o comando.
+2. **Uma bola, um estado físico:** a bola livre é simulada pela física. Em posse, existe um controlador de toque; ao soltar, disputar, chutar ou perder o domínio, retorna à simulação física.
+3. **Contexto acima do acaso:** passe, chute, desarme, troca de jogador e posicionamento consideram geometria, velocidade, pressão, orientação e situação de jogo.
+4. **Falhas legíveis:** passe errado tem causa, domínio ruim cria uma bola disputável, desarme perdido gera recuperação, e chute impreciso não deve parecer loteria.
+5. **Mesma lógica em todas as plataformas:** teclado e controles touch chamam as mesmas funções de gameplay; só muda a origem do comando.
+6. **Testar antes de expandir:** cada sistema precisa de testes repetíveis e validação em dispositivo antes de ser considerado concluído.
 
-Separate continuous input from discrete actions. The movement stick supplies a normalized direction and analog strength with a dead zone. Sprint is held, not toggled. Pass, through ball, shoot, cross, tackle and player switch are edge-triggered actions. A later iteration should add action buffering (a short configurable input window), contextual first-touch actions and optional shot/pass power hold. Mouse/keyboard and mobile must call the same gameplay functions.
+## Arquitetura de sistemas
 
-**Acceptance tests:** diagonal movement must not be faster than straight movement; a released stick must settle the player smoothly; touching two mobile controls at once must not cancel the other pointer; one press must not trigger repeated actions.
+### 1. Entrada, ações e interface
 
-### 2. Player locomotion
+Separar entrada contínua (analógico, corrida) de ações discretas (passe, enfiada, chute, cruzamento, desarme e troca). Aplicar zona morta pequena, normalizar diagonais, suportar multitoque, evitar repetição involuntária e dar feedback imediato. Passe, enfiada, chute e cruzamento usam pressionar/soltar para determinar força. A camada de interface mostra a carga e deixa claro qual ação está sendo preparada.
 
-Use a ground-plane controller with explicit acceleration, deceleration, top speed and turn response. Response should vary by current speed, sprint state and possession. At low speed the player can turn quickly; at sprint speed a reversal takes longer and visibly brakes first. The body should lean into acceleration and lateral turns. Animation must eventually be driven by measured velocity and foot-contact phases rather than an independent sine loop.
+**Critérios:** diagonal não pode ser mais rápida que movimento em linha reta; um toque gera uma ação; segurar e soltar gera uma única ação com força diferente; nenhum botão impede o analógico de continuar ativo; pausar cancela ações carregadas.
 
-**Later movement states:** idle, jog, sprint, brake, pivot, backpedal, strafe, shield, receive, kick, tackle, stumble and recovery. The first pass only improves the shared locomotion controller and procedural lean; it does not add motion-captured animation or a full state machine.
+### 2. Movimento do atleta
 
-**Acceptance tests:** no instant 180-degree rotation at full sprint; no residual skating after input release; no speed gain from diagonals; the player remains inside the field; the controlled player and AI use the same physical movement model.
+Tratar a locomoção no plano do gramado com aceleração, desaceleração, velocidade máxima e taxa de giro explícitas. A resposta muda com velocidade, corrida e posse. A baixa velocidade permite pivô mais rápido; em sprint, inverter a direção exige frenagem; sem input, o corpo conserva a orientação compatível com o movimento residual. A IA e o atleta controlado usam as mesmas regras físicas.
 
-### 3. Ball and possession model
+Estados futuros: parado, caminhada, trote, sprint, frenagem, pivô, deslocamento lateral, proteção, recepção, passe, chute, desarme, desequilíbrio e recuperação.
 
-The ball should be approximately 0.22 m in diameter and 0.43 kg. When free, it uses rigid-body collision, gravity, modest bounce, rolling resistance, air drag and spin. Ground passes should stay low. Driven shots and aerial deliveries should use distinct launch profiles. The carrier state should keep the ball close to the feet with a speed-dependent touch distance; later work must replace the smooth follow with alternating foot touches and a proper release on turns, collisions and tackles.
+**Critérios:** sem giro instantâneo a 180° durante sprint; sem patinação longa após soltar o stick; sem aceleração diagonal extra; limites do campo respeitados; curva e frenagem reproduzíveis.
 
-**Possession states:** free, controlled, receiving, loose-after-contact and airborne. Transitions must be explicit. A fast ball must not magnetically attach from a distance, and an opponent must not be allowed to claim possession merely by pressing pass or shoot.
+### 3. Bola, posse e recepção
 
-**Acceptance tests:** the ball settles instead of sliding forever; low passes do not bounce like a tennis ball; lofted balls remain airborne; free balls can be contested; an invalid or removed carrier cannot leave the ball permanently frozen.
+A bola deve ter escala realista, massa de referência próxima a 0,43 kg, gravidade, quique moderado, resistência à rolagem, arrasto e rotação. Passe rasteiro, lançamento aéreo, cruzamento e chute têm trajetórias distintas. A posse não é uma atração magnética: exige proximidade, altura e velocidade controláveis, orientação razoável e velocidade relativa compatível. Um curto bloqueio de recaptura impede que a equipe que acabou de tocar na bola a recapture instantaneamente.
 
-### 4. Passing and crossing
+A V4 já introduz controle de bola modulado pela passada, herança parcial do momento do portador e critérios mais rigorosos de recolha. Isso melhora a base, mas ainda é uma aproximação procedural: não há contatos alternados e reais dos pés.
 
-A receiver candidate is scored using:
-- alignment with the user's directional intent (or the AI player's own facing);
-- usable passing distance;
-- receiver movement and predicted arrival point;
-- space around the receiver;
-- opponent proximity to the segment between passer and receiver;
-- forward progress, with sensible backward and lateral options for normal passes.
+Próxima implementação: estados **livre, conduzida, preparação de recepção, primeiro toque, dividida, aérea e em recuperação**; ponto de contato por pé; toque separado de corrida; primeira recepção influenciada pela velocidade, orientação, pressão e comando do jogador.
 
-A through ball must target space in front of a moving teammate. Its lead distance is bounded so that it does not turn into an automatic pass to the goalkeeper. A cross uses a lofted trajectory and targets an attacker in or approaching the penalty area. Launch speed scales with distance. The ball remains interceptable; the target choice is not a guarantee of completion.
+**Critérios:** bola desacelera naturalmente; passe baixo permanece baixo; bola aérea não é capturada como se estivesse no chão; posse não é concedida à distância; colisões e desarmes podem soltar a bola; o portador não deixa a bola congelada ao ser removido.
 
-**Acceptance tests:** a receiver behind a defender should lose priority to a similarly aligned open receiver; pressing toward the left should make a left-side option more likely; the AI must not read the human's stick when it chooses its own pass; through balls must lead runners instead of aiming at their current feet.
+### 4. Passe, enfiada e cruzamento
 
-### 5. Shooting
+Escolher recebedor por alinhamento com a direção pretendida, distância útil, movimento do companheiro, espaço previsto no ponto de chegada, progressão e pressão no corredor. O passe curto deve priorizar opções próximas e seguras, permitindo passes laterais e para trás. A enfiada procura espaço à frente do corredor de corrida, com limite para não se transformar em passe automático ao goleiro. O cruzamento tem seleção própria, priorizando atacantes em zona avançada e considerando a chegada prevista.
 
-A shot is derived from range, target direction, height and the player's movement state. Later iterations should add shot charge, weak-foot penalty, pressure, body balance, first-time shots, volleys, headers and contextual animation. Goalkeeper position and the chosen target must be considered without making every shot perfectly accurate.
+A V4 acrescenta carga por tempo pressionado, cálculo do espaço no ponto de recepção e seleção dedicada para cruzamentos.
 
-**Acceptance tests:** shots from different ranges produce different speeds; low driven shots remain lower than chips; direction changes the target; the goalkeeper can save a plausible share of shots; the shot cannot be triggered when an opponent owns the ball.
+**Critérios:** opções bloqueadas perdem prioridade; intenção para esquerda/direita orienta a seleção; enfiadas antecipam corridas; cruzamentos procuram a área; recebedor escolhido não significa passe garantido; a bola pode ser interceptada.
 
-### 6. Defending and duels
+### 5. Chute
 
-The initial standing tackle uses distance, facing alignment, relative closing speed, stamina and cooldown. Next steps: interception volume, shoulder pressure, shielding, sliding tackle with recovery time, foul risk and collision response. Player switching should prioritize the best defender for the current ball trajectory, not simply the nearest player to the ball at every moment.
+A potência depende da distância e da carga. O alvo considera direção manual, posição corporal e pressão; quanto maior a pressão, menos estável a execução. Evoluir para chutes colocados, rasteiros fortes, cavadinhas, perna ruim, voleios, cabeceios, finalizações de primeira, curva e bloqueios.
 
-**Acceptance tests:** approaching from behind is less reliable than a correctly timed front/side tackle; a missed tackle has a recovery window; a loose ball can be recovered by either team; repeated tackle input cannot bypass cooldown.
+**Critérios:** distância muda velocidade e trajetória; força segurada muda potência; alvo muda a direção; pressão aumenta a dispersão de maneira limitada e previsível; goleiro pode defender; não é possível chutar quando o adversário tem posse.
 
-### 7. Team AI and tactical shape
+### 6. Defesa e duelos
 
-The team AI is divided into phases: in possession, out of possession, transition and restart. Players should keep width/depth, create passing lanes, offer support, make forward runs, cover the central route and avoid all chasing the ball. The closest appropriate player presses; others protect space and track role zones. The ball carrier should evaluate pass, shot and dribble choices with a pressure model.
+O desarme em pé avalia distância até a bola/portador, orientação, velocidade de aproximação, stamina, recarga e janela de contato. Próximas etapas: interceptação, disputa ombro a ombro, proteção de bola, carrinho com tempo de recuperação, falta, vantagem e colisões. A troca de jogador deve escolher o defensor que chega em melhor tempo para o lance, com penalidade para orientação e aceleração, não simplesmente o mais próximo em linha reta.
 
-The current v3 work only improves role-based support positions, compactness and decision inputs. It is not yet a complete tactical engine, and formations, offside, line control and defensive marking remain later milestones.
+**Critérios:** chegar por trás é menos eficiente; desarme perdido tem consequência; cooldown impede spam; a bola dividida pode ser recuperada por qualquer equipe; troca de atleta favorece a cobertura mais útil.
 
-**Acceptance tests:** at most one or two defenders aggressively press the ball; the back line does not abandon the centre; a wide attacker maintains width; a striker offers depth; supporting players do not occupy the same point.
+### 7. IA e organização tática
 
-### 8. Mobile controls and feedback
+Separar comportamentos por fase: posse, defesa, transição e reinício. Com a equipe em posse, os atletas oferecem largura, profundidade, apoio e linhas de passe, sem se amontoar no portador. Sem posse, um defensor pressiona enquanto os demais protegem o centro, a profundidade e as zonas. A IA da bola considera pressão, distância ao gol e qualidade de opções.
 
-The touch layout needs a left movement stick, held sprint, and clear action cluster for pass, through ball, shoot, cross, tackle and player switch. Buttons should have touch-down feedback and support multi-touch. HUD should show score, match time, selected player, stamina and brief action feedback without obstructing play. Future additions: action hints, pass receiver indicator, shot/power feedback and control customization.
+A V4 melhora a compactação e preserva referências por função, mas ainda não é um motor tático completo. Próximas etapas: formações selecionáveis, funções por atleta, marcação individual/zonal, linha defensiva, cobertura, ultrapassagens, contra-ataque, pressão alta e transições mais coerentes.
 
-**Acceptance tests:** every core action is reachable in landscape; buttons do not overlap; the pass/tackle layout remains usable on narrow Android screens; the pause button works while a touch pointer is active.
+**Critérios:** no máximo um ou dois jogadores pressionam diretamente; a linha defensiva não abandona o centro; pontas preservam largura; atacante dá profundidade; companheiros não ocupam o mesmo espaço; transições não teleportam jogadores.
 
-## Implementation status
+### 8. Regras, reinícios e fluxo da partida
 
-### Implemented in gameplay foundation v3 (awaiting engine validation and device playtest)
+Separar gol, lateral, escanteio, tiro de meta, saída, falta, pênalti e bola ao chão. Registrar último toque para determinar reinício. Próximas fases incluem impedimento, faltas, cartões, vantagem, árbitro, substituições, acréscimos, intervalo, prorrogação e pênaltis.
 
-- Ball size corrected from 0.64 m to 0.23 m diameter; mass retained at 0.43 kg.
-- Ball bounce and damping tuned; rolling resistance and a directional spin impulse added.
-- Ball follow offset brought closer to the player's feet and smoothed while carried.
-- Pass target scoring now evaluates aim alignment, distance, open space, forward progress and opponent pressure in the pass lane.
-- Through balls predict receiver movement and lead the runner into forward space.
-- AI pass direction is based on the AI player's orientation, not the human input stick.
-- Shot power scales with goal distance; crossing uses a distinct lofted delivery.
-- Action functions now reject attempts to play the ball while an opponent controls it; loose-ball pickup requires proximity and low speed.
-- Standing tackle probability now considers distance, facing, relative closing speed, stamina and cooldown.
-- Android controls include a tackle button; analog movement has a small dead zone.
-- Locomotion adjusts acceleration and turning according to direction changes, sprint and possession; body lean follows lateral movement.
-- AI support positions preserve width and depth more consistently, and AI movement speed/decision intervals were adjusted.
+**Critérios:** cada saída produz reinício coerente; o time que toca por último influencia a decisão; a posse no reinício pertence à equipe correta; a partida não continua durante animações ou pausas de reinício.
 
-### Not complete yet
+### 9. Controles mobile e desempenho
 
-- True foot-to-ball dribble touches, first touch, shielding, collision-driven loose-ball transitions and kick contact points.
-- Full pass/shot power charging, manual aim assistance settings, lob pass, one-touch pass, headers, volleys, weak foot and curl.
-- Slide tackling, fouls, referee, cards, offside, throw-ins, corners and free kicks.
-- Multi-role tactical AI with formation shifts, marking assignments, transition logic and goalkeeper behavior.
-- Motion-captured animation, better player models, stadium assets, audio, menus, team/league data and match presentation.
-- Performance and input-latency profiling on actual Android devices, including the target Galaxy A36 5G.
+Paisagem, analógico à esquerda e agrupamento de ações à direita, com botão de corrida e troca. Garantir multi-toque, áreas de toque adequadas, realimentação visual e ausência de sobreposição em telas menores. Otimizar física, número de nós, sombras e processamento de IA por distância, sem reduzir a resposta dos controles.
 
-## Development and validation gates
+**Critérios:** toda ação pode ser executada no telefone; analógico e ações simultâneas funcionam; latência de input é medida; FPS e frametime são registrados em hardware real.
 
-1. **Static validation:** patch script applies cleanly and regression checks find every required gameplay function exactly once.
-2. **Engine validation:** Godot imports project, parses each GDScript, launches a headless runtime smoke test and exports Android/Windows.
-3. **Functional test:** run repeatable scenarios for pass lanes, through balls, ball stopping, ball pickup, tackle cooldown, direction reversal and restart states.
-4. **Device playtest:** install the APK on physical Android hardware, inspect touch positions/latency, frame pacing, ball scale and gameplay feel.
-5. **Balance pass:** tune numerical parameters from measured observations, not assumptions. Record each change and rerun the same scenarios.
+## Implementação V4 integrada
 
-A successful export only proves that the project imports and packages. It does not prove that the match feels good or that a device runs it correctly. No milestone should be marked “finished” until its functional and device tests have passed.
+- Passe/segurar/soltar para passe curto, enfiada, chute e cruzamento, com medidor de carga.
+- Aceleração e frenagem mais progressivas e orientação coerente com o movimento residual.
+- Controle de bola com distância e oscilação laterais variáveis pela passada, sem fingir que isso já é animação real de drible.
+- Transferência parcial do momento do portador para a bola no lançamento e breve bloqueio de recaptura.
+- Recuperação de bola baseada em distância, altura, velocidade, orientação e movimento relativo.
+- Passe com previsão de recebedor e espaço no destino; seleção separada de alvo para cruzamento.
+- Chute com potência pela carga, direção manual assistida e dispersão que considera pressão.
+- Desarme com alcance, ângulo, aproximação, stamina e recarga.
+- Troca de atleta por tempo estimado de chegada.
+- IA com largura, profundidade e bloco defensivo mais coerentes.
+- Reinícios distintos para lateral, escanteio e tiro de meta, usando último toque.
+
+## Roteiro priorizado após V4
+
+**P0 — Validar a fundação:** executar os cenários automáticos de posse, passe, anti-recaptura, recepção, reinício, carga e movimento; corrigir falhas do Godot; depois validar em Android e PC.
+
+**P1 — Domínio verdadeiro:** implementar recepção, primeiro toque contextual, pés alternados, proteção, colisão e bolas divididas. Este é o maior salto de sensação de futebol que falta.
+
+**P2 — Animação e contato:** máquina de estados de animação, ciclos de passada baseados em velocidade, animações próprias de passe/chute/desarme, contato visual pé-bola e recuperação de equilíbrio. Modelos melhores depois de estabilizar a jogabilidade.
+
+**P3 — Tática e goleiro:** funções, formações, marcação e transição; goleiro com posicionamento, tempo de saída, defesa baixa/alta, rebote e reposição.
+
+**P4 — Regras e partida completa:** faltas, impedimento, árbitro, escanteio/lateral/tiro de meta com fluxo próprio, substituições, cartões e estatísticas.
+
+**P5 — Apresentação e conteúdo:** atletas, kits, clubes, estádios, torcida, áudio, câmera, replay, menus, torneios e carreira.
+
+## Portões de qualidade obrigatórios
+
+1. **Verificação estática:** contratos essenciais presentes, sem funções duplicadas e sem rotas de input conflitantes.
+2. **Validação do motor:** importação Godot, análise GDScript e inicialização headless.
+3. **Teste funcional:** cenários repetíveis cobrem posse, passe, bloqueio de recaptura, recepção, carga, troca, desarme e reinícios.
+4. **Teste em dispositivo:** instalação no Android físico e teste no PC, controle touch, frame pacing, escala da bola, colisões e resposta de input.
+5. **Balanceamento:** mudar parâmetros a partir de observações registradas, repetir os mesmos cenários e verificar regressões.
+
+Uma exportação bem-sucedida prova que o projeto pode ser empacotado. Um smoke test headless prova inicialização automatizada. Nenhum deles, isoladamente, prova que a partida é divertida, fluida, equilibrada ou equivalente a um título comercial.
