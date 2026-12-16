@@ -1,0 +1,57 @@
+name: Soccer Evo - Clean Rebuild V1
+
+on:
+  push:
+    branches:
+      - "rebuild/clean-foundation"
+  pull_request:
+    branches:
+      - "rebuild/clean-foundation"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: soccer-evo-rebuild-v1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate clean gameplay foundation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Godot 4.8
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import clean project
+        run: godot --headless --editor --path rebuild-v1 --quit
+
+      - name: Parse all gameplay scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          for script in \
+            scripts/gameplay_math.gd \
+            scripts/player_motor.gd \
+            scripts/ball_controller.gd \
+            scripts/touch_controls.gd \
+            scripts/match_controller.gd \
+            tests/gameplay_math_test.gd; do
+            echo "Checking rebuild-v1/$script"
+            godot --headless --path rebuild-v1 --check-only --script "res://$script"
+          done
+
+      - name: Run gameplay contract tests
+        run: godot --headless --path rebuild-v1 --script res://tests/gameplay_math_test.gd
+
+      - name: Start match scene headlessly
+        run: godot --headless --path rebuild-v1 --quit-after 120
