@@ -54,4 +54,11 @@ jobs:
         run: godot --headless --path rebuild-v1 --script res://tests/gameplay_math_test.gd
 
       - name: Start match scene headlessly
-        run: godot --headless --path rebuild-v1 --quit-after 120
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path rebuild-v1 --quit-after 120 2>&1 | tee /tmp/rebuild-v1-runtime.log
+          if grep -E "ERROR:|SCRIPT ERROR:" /tmp/rebuild-v1-runtime.log; then
+            echo "Godot reported runtime errors."
+            exit 1
+          fi

@@ -215,9 +215,9 @@ func _build_camera() -> void:
 	camera.name = "BroadcastCamera"
 	camera.fov = 46.0
 	camera.position = Vector3(0.0, 38.0, -57.0)
+	add_child(camera)
 	camera.look_at(Vector3(0.0, 0.4, 0.0), Vector3.UP)
 	camera.current = true
-	add_child(camera)
 
 func _spawn_players() -> void:
 	var home_data: Array[Dictionary] = [
