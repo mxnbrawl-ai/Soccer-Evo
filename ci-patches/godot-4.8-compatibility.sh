@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJECT_DIR="${1:-project}"
+PROJECT_DIR="$1"
+if [[ -z "$PROJECT_DIR" ]]; then PROJECT_DIR="project"; fi
 JOYSTICK_FILE="$PROJECT_DIR/scripts/virtual_joystick.gd"
 GAME_FILE="$PROJECT_DIR/scripts/game.gd"
 PROJECT_FILE="$PROJECT_DIR/project.godot"
@@ -26,3 +27,5 @@ grep -q '^var joystick: SoccerVirtualJoystick$' "$GAME_FILE"
 grep -q '^textures/vram_compression/import_etc2_astc=true$' "$PROJECT_FILE"
 
 python3 ci-patches/gameplay-v2.py "$PROJECT_DIR"
+python3 ci-patches/gameplay-v3.py "$PROJECT_DIR"
+python3 ci-patches/verify-gameplay-v3.py "$PROJECT_DIR"
