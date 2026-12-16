@@ -1,0 +1,6 @@
+.godot/
+.export/
+export.cfg
+*.tmp
+*.bak
+*.log

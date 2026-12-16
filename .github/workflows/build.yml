@@ -1,0 +1,122 @@
+name: Soccer Evo - Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: soccer-evo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-and-export:
+    name: Validate and export Windows + Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Extract Godot project
+        run: |
+          mkdir -p project
+          unzip -q Soccer-Evo-Project.zip -d project
+          test -s project/project.godot
+          test -s project/export_presets.cfg
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.1.0" \
+            "ndk;29.0.14206865" \
+            "cmake;3.22.1"
+
+      - name: Set up Godot 4.8 and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Configure Godot Android SDK paths
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+      - name: Verify toolchain
+        run: |
+          godot --version
+          java -version
+          adb version
+
+      - name: Import project and check GDScript
+        working-directory: project
+        run: |
+          godot --headless --editor --path . --quit
+          for script in scripts/football_ball.gd scripts/football_player.gd scripts/virtual_joystick.gd scripts/game.gd; do
+            echo "Checking $script"
+            godot --headless --path . --check-only --script "$script"
+          done
+
+      - name: Runtime smoke test
+        working-directory: project
+        run: godot --headless --path . --quit-after 120
+
+      - name: Export Windows build
+        working-directory: project
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug "Windows Desktop" "build/SoccerEvo.exe"
+          test -s build/SoccerEvo.exe
+
+      - name: Export Android debug APK
+        working-directory: project
+        run: |
+          godot --headless --path . --export-debug "Android" "build/SoccerEvo-debug.apk"
+          test -s build/SoccerEvo-debug.apk
+
+      - name: Package Windows build and create checksums
+        working-directory: project
+        run: |
+          cd build
+          zip -j SoccerEvo-Windows.zip SoccerEvo.exe
+          sha256sum SoccerEvo-Windows.zip SoccerEvo-debug.apk > SHA256SUMS.txt
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Soccer-Evo-Builds
+          path: |
+            project/build/SoccerEvo-Windows.zip
+            project/build/SoccerEvo-debug.apk
+            project/build/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
