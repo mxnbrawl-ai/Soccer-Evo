@@ -62,3 +62,16 @@ jobs:
             echo "Godot reported runtime errors."
             exit 1
           fi
+
+      - name: Package rebuild source
+        run: |
+          cd rebuild-v1
+          zip -qr ../Soccer-Evo-Rebuild-v1.zip . -x ".godot/*"
+
+      - name: Upload rebuild source artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Soccer-Evo-Rebuild-v1
+          path: Soccer-Evo-Rebuild-v1.zip
+          if-no-files-found: error
+          retention-days: 14
