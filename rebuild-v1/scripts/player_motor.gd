@@ -36,6 +36,8 @@ func configure(controller: Variant, side: int, player_role: String, spawn_positi
 	home_position = spawn_position
 	controlled = is_controlled
 	global_position = spawn_position
+	facing_direction = Vector3.RIGHT if team_id == 0 else Vector3.LEFT
+	rotation.y = atan2(-facing_direction.x, -facing_direction.z)
 	_build_body()
 
 func set_control_input(raw_input: Vector2, sprint: bool) -> void:

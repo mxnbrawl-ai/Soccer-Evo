@@ -135,7 +135,7 @@ func _build_pitch() -> void:
 	ground.name = "PitchCollision"
 	ground.collision_layer = 1
 	var ground_shape := CollisionShape3D.new()
-	ground_shape.shape = PlaneShape3D.new()
+	ground_shape.shape = WorldBoundaryShape3D.new()
 	ground_shape.position.y = -0.10
 	ground.add_child(ground_shape)
 	add_child(ground)
@@ -293,6 +293,7 @@ func _build_hud() -> void:
 	touch_controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	touch_controls.action_pressed.connect(_on_touch_action_pressed)
 	touch_controls.action_released.connect(_on_touch_action_released)
+	touch_controls.visible = DisplayServer.is_touchscreen_available()
 	canvas.add_child(touch_controls)
 	_update_hud(0.0)
 
