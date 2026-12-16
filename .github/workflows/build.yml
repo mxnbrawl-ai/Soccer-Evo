@@ -40,6 +40,7 @@ jobs:
       - name: Apply gameplay v4 and verify gameplay contracts
         run: |
           python3 ci-patches/gameplay-v4.py project
+          bash ci-patches/fix-gameplay-v4-types.sh project
           python3 ci-patches/verify-gameplay-v4.py project
 
       - name: Set up Java 17
