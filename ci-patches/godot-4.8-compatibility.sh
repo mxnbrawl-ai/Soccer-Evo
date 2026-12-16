@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJECT_DIR="$1"
-if [[ -z "$PROJECT_DIR" ]]; then PROJECT_DIR="project"; fi
+PROJECT_DIR="project"
+if [[ "$#" -gt 0 ]]; then PROJECT_DIR="$1"; fi
 JOYSTICK_FILE="$PROJECT_DIR/scripts/virtual_joystick.gd"
 GAME_FILE="$PROJECT_DIR/scripts/game.gd"
 PROJECT_FILE="$PROJECT_DIR/project.godot"
@@ -11,8 +11,6 @@ test -s "$JOYSTICK_FILE"
 test -s "$GAME_FILE"
 test -s "$PROJECT_FILE"
 
-# Godot 4.8 has a native class named VirtualJoystick. The project uses
-# a distinct GDScript class name to avoid that collision.
 sed -i 's/^class_name VirtualJoystick$/class_name SoccerVirtualJoystick/' "$JOYSTICK_FILE"
 sed -i 's/^var joystick: VirtualJoystick$/var joystick: SoccerVirtualJoystick/' "$GAME_FILE"
 
