@@ -45,6 +45,7 @@ func _run_tests() -> void:
 	_check(test_ball.try_claim(player), "nearby player can gain controlled possession")
 	_check(test_ball.carrier == player, "ball records the carrier")
 	test_ball.kick(Vector3.RIGHT, 12.0, 0.02, player)
+	await physics_frame
 	_check(test_ball.carrier == null, "kick returns ball to free physics")
 	_check(test_ball.linear_velocity.x > 0.1, "kick transfers momentum to the ball")
 	_check(not test_ball.freeze, "ball remains a live rigid body")
