@@ -34,7 +34,7 @@ jobs:
           test -s project/project.godot
           test -s project/export_presets.cfg
 
-      - name: Apply Godot 4.8 source compatibility patch
+      - name: Apply Godot 4.8 and Android export compatibility patches
         run: bash ci-patches/godot-4.8-compatibility.sh project
 
       - name: Set up Java 17
@@ -91,6 +91,11 @@ jobs:
           java -version
           "$ANDROID_HOME/platform-tools/adb" version
 
+      - name: Verify Android texture import setting
+        working-directory: project
+        run: |
+          grep -q '^textures/vram_compression/import_etc2_astc=true$' project.godot
+
       - name: Import project and check GDScript
         working-directory: project
         run: |
@@ -123,7 +128,8 @@ jobs:
           cd build
           zip -j SoccerEvo-Windows.zip SoccerEvo.exe
           cd ..
-          zip -qr build/SoccerEvo-Source.zip . -x ".godot/*"
+          # Do not place the build products or the source archive inside itself.
+          zip -qr build/SoccerEvo-Source.zip . -x ".godot/*" "build/*"
           cd build
           sha256sum SoccerEvo-Windows.zip SoccerEvo-debug.apk SoccerEvo-Source.zip > SHA256SUMS.txt
 
